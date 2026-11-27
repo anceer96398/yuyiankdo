@@ -1,2 +1,2 @@
 # 名称|简介|版本|大小|下载地址
-zjj|此语音包来源于网络|-|5.7 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/zjj.zip
+WTM_砂狼白子语音包|砂狼白子中系语音包 来源于B站:UID:698176379|-|5.7 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/zjj.zip
