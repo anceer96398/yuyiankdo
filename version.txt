@@ -1,3 +1,3 @@
-版本=3.4
-更新内容=v3.4 优化 UI 界面，列表分明，上下滑动预览全部列表；支持勾选指定语音包参与替换
-下载地址=https://gitee.com/Anceer/yuyiankdo/raw/master/apk/voicepack_3.4.apk
+版本=3.5
+更新内容=v3.5 音频列表按语音包合并显示，每包一行只列包名；点选语音包查看信息并试听；本地与在线列表选中高亮，点选反馈更直观
+下载地址=https://gitee.com/Anceer/yuyiankdo/raw/master/apk/voicepack_3.5.apk
