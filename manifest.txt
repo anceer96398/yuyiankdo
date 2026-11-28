@@ -1,2 +1,3 @@
 # 名称|简介|版本|大小|下载地址
 WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi.zip
+WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang.zip
