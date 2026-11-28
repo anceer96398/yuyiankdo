@@ -1,4 +1,9 @@
 # 名称|简介|版本|大小|下载地址
+公告|注：公告内容会随清单地址变化而变化，请辨别清单地址来源的合法性，谨防上当受骗
+公告|素材来源于网络，版权归原作者所有，仅供学习交流，请勿用于商用
+公告|替换为同名覆盖且不自动备份，操作前请自行备份原始文件
+公告|更新：v1.0 支持本地管理、试听与在线下载；已收录 砂狼白子中系、优香中系、凯伊日系 语音包，后续新增以在线列表为准
+公告|作者：Ance　交流群：1103765630
 WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi.zip
 WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang.zip
 WTM_凯伊日系语音包|凯伊日系语音包 原作者:drggggS 搬运:Ance|-|7.97 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_kaiyi.zip
