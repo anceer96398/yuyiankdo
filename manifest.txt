@@ -2,7 +2,7 @@
 公告|注：公告内容会随清单地址变化而变化，请辨别清单地址来源的合法性，谨防上当受骗
 公告|素材来源于网络，版权归原作者所有，仅供学习交流，请勿用于商用
 公告|替换为同名覆盖且不自动备份，操作前请自行备份原始文件
-公告|更新内容：v3.5.1 修复 Android 14 安装兼容（目标 SDK 过低被拒）；沿用语音包合并显示、点选试听与选中高亮
+公告|更新内容：v3.6 列表条目从上到下渐显；设置页检测 Shizuku / Root / 文件访问授权状态，授权可用时经对应通道写入受保护游戏目录；选中高亮与信息区动效打磨
 公告|作者：Ance
 WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi.zip
 WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang.zip
