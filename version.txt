@@ -1,3 +1,3 @@
-版本=3.6
-更新内容=v3.6 列表条目从上到下渐显；设置页检测 Shizuku / Root / 文件访问授权状态，授权可用时经对应通道写入受保护游戏目录；选中高亮与信息区动效打磨
-下载地址=https://gitee.com/Anceer/yuyiankdo/raw/master/apk/voicepack_3.6.apk
+版本=4.0
+更新内容=v4.0 恒定版：本地批量导入已打包 zip（自动校验格式、重名留档避让）；零散 bank/mp3 可归入同一新包，或填写包名与 TXT 说明后打包为 ZIP 导出分享；在线清单下载解压；覆盖前自动备份开关；Shizuku/Root/文件访问授权检测；列表显示文件大小与选中高亮，导入/打包/归包带逐件进度提示
+下载地址=https://gitee.com/Anceer/yuyiankdo/raw/master/apk/voicepack_4.0.apk
