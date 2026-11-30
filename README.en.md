@@ -85,6 +85,7 @@ The game voice directory lives under another app's `Android/data` and is protect
 ## License & Attribution
 
 - Source code is licensed under a **non-commercial license; commercial use prohibited** — see [LICENSE](LICENSE). Contact the author for a commercial license.
+- This is a custom non-commercial clause, not a standard OSI license such as MIT / Apache / GPL; the platform license badge may show "Unknown". The [LICENSE](LICENSE) text governs the actual terms.
 - Third-party libraries and voice pack assets are attributed in [NOTICE.md](NOTICE.md).
 - This repository is not affiliated with or endorsed by the War Thunder game publisher.
 
