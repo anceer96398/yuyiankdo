@@ -3,7 +3,7 @@
 公告|素材来源于网络，版权归原作者所有，仅供学习交流，请勿用于商用
 公告|覆盖替换前可在设置页开启自动备份；关闭时为同名覆盖，请自行备份原始文件
 公告|更新内容：v4.0 恒定版——本地 ZIP 批量导入自动校验、零散 bank/mp3 归包或打包 ZIP 导出分享、在线清单下载、覆盖前备份开关与授权检测
-公告|v4.0 修复：语音包勾选选择与手动替换不再冲突，手动仅替换当前选中的包，自动替换按勾选范围批量执行
+公告|v4.0.1 修复：语音包勾选选择与手动替换不再冲突，手动仅替换当前选中的包，自动替换按勾选范围批量执行
 公告|作者：Ance
 WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi.zip
 WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang.zip
