@@ -1,0 +1,36 @@
+# ===== 签名密钥库（严禁入库） =====
+*.jks
+*.keystore
+*.p12
+*.pfx
+keytool/
+keystore/
+
+# ===== 凭据 / 环境变量（严禁入库） =====
+.env
+.env.*
+*.token
+*.gtok
+.gtok
+credentials*
+secrets*
+
+# ===== 编译产物 / 工程缓存 =====
+build/
+out/
+bin/
+gen/
+.idea/
+*.iml
+*.log
+.tmp/
+.tmp-tool-results/
+
+# ===== 系统与编辑器杂项 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 说明 =====
+# apk/ 与 packs/ 目录作为发布物随仓库保留（远端已有历史 APK 与数据包）；
+# deps/ 内 Shizuku aar 为结绳工程本地编译依赖，随仓库保留。
