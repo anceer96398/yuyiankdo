@@ -1,3 +1,3 @@
-版本=4.0.2
-更新内容=加固文件复制链路：Shell/Root 通道复制前自动创建目标父目录，Root 通道按文件大小校验成功结果避免旧文件残留误报，Shizuku 命令管道排空输出防止卡死
-下载地址=https://gitee.com/Anceer/yuyiankdo/raw/master/apk/voicepack_4.0.2.apk
+版本=4.0.2.1
+更新内容=在线下载接入真实进度：通知栏与下载按钮实时显示下载百分比，下载期间按钮禁用，完成后恢复；总大小未知时回退不确定进度条
+下载地址=https://gitee.com/Anceer/yuyiankdo/raw/master/apk/voicepack_4.0.2.1.apk
