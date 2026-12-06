@@ -475,13 +475,14 @@
 		结束 如果
 		变量 临时zip : 文本 = 母目录 + "/在线包_" + 索引 + ".zip"
 		进行中 = 真
+		按钮1.可用 = 假
+		按钮1.内容 = "准备下载…"
 		置状态("正在下载：" + 条目包名)
-		// 进行中进度通知（不确定进度横条）；真实百分比受同步下载 API 限制，待异步下载改造后接入
+		// 进行中进度通知：下载中按流式读取下发真实百分比；服务器未返回总大小时先显示不确定横条
 		发送下载通知("语音包替换器", "正在下载 " + 条目包名, 0, 真)
 
 		流程处理.提交到新线程运行()
 			容错处理()
-			变量 网络 : 网络工具
 			变量 下载成功 : 逻辑型 = 假
 			变量 解压成功 : 逻辑型 = 假
 			变量 失败原因 : 文本 = ""
@@ -493,7 +494,7 @@
 					如果 文件操作.文件是否存在(临时zip) 则
 						文件操作.删除文件(临时zip)
 					结束 如果
-					下载成功 = 网络.下载_同步(地址, 临时zip, 空, 30000)
+					下载成功 = 流式下载带进度(地址, 临时zip, 条目包名)
 					如果 下载成功 则
 						如果 文件非空(临时zip) 则
 							// 下载到非空文件，视为成功
@@ -520,6 +521,8 @@
 			变量 结果原因 : 文本 = 失败原因
 			流程处理.提交到主线程运行2()
 				进行中 = 假
+				按钮1.可用 = 真
+				按钮1.内容 = "下载选中语音包"
 				如果 结果下载 == 假 则
 					发送下载通知("语音包替换器", "下载失败：" + 结果包名, 0, 假)
 					置状态("下载失败：" + 结果包名 + "（" + 结果原因 + "）")
@@ -559,6 +562,91 @@
 		b.setOngoing(#是否进行中);
 		b.setAutoCancel(!#是否进行中);
 		nm.notify(#通知ID, b.build());
+		@end
+	结束 方法
+
+	// ===== 流式下载并下发真实进度通知：直连 HttpURLConnection 按 Content-Length 累计百分比；总大小未知时回退不确定横条 =====
+	方法 流式下载带进度(网址 : 文本, 保存路径 : 文本, 进度标题 : 文本) : 逻辑型
+		@code
+		try {
+			String urlStr = #网址 == null ? "" : #网址.trim();
+			if (!urlStr.startsWith("http://") && !urlStr.startsWith("https://")) {
+				urlStr = "http://" + urlStr;
+			}
+			java.net.URL url = new java.net.URL(urlStr);
+			java.net.HttpURLConnection conn;
+			if (urlStr.startsWith("https://")) {
+				conn = (javax.net.ssl.HttpsURLConnection) url.openConnection();
+			} else {
+				conn = (java.net.HttpURLConnection) url.openConnection();
+			}
+			conn.setConnectTimeout(30000);
+			conn.setReadTimeout(30000);
+			conn.setInstanceFollowRedirects(true);
+			conn.setDoInput(true);
+			conn.connect();
+			int respCode = conn.getResponseCode();
+			if (respCode < 200 || respCode >= 300) {
+				conn.disconnect();
+				return false;
+			}
+			long length = conn.getContentLengthLong();
+			java.io.File f = new java.io.File(#保存路径);
+			if (f.getParentFile() != null && !f.getParentFile().exists()) {
+				f.getParentFile().mkdirs();
+			}
+			java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+			java.io.InputStream is = conn.getInputStream();
+			String title = #进度标题 == null ? "" : #进度标题;
+			int nid = #通知ID;
+			final android.widget.Button btn = (android.widget.Button) #按钮1.getView();
+			android.content.Context ctx = this;
+			String chId = "voice_pack_download";
+			android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+			if (android.os.Build.VERSION.SDK_INT >= 26) {
+				android.app.NotificationChannel ch = new android.app.NotificationChannel(chId, "语音包下载", android.app.NotificationManager.IMPORTANCE_LOW);
+				nm.createNotificationChannel(ch);
+			}
+			byte[] buffer = new byte[1024 * 1024];
+			long readLength = 0;
+			int byteread;
+			int lastPercent = -1;
+			long lastNotify = 0;
+			boolean known = length > 0;
+			while ((byteread = is.read(buffer)) != -1) {
+				os.write(buffer, 0, byteread);
+				readLength += byteread;
+				if (known) {
+					int percent = (int) (readLength * 100 / length);
+					if (percent > 100) percent = 100;
+					long now = System.currentTimeMillis();
+					if (lastPercent < 0 || percent - lastPercent >= 1 || now - lastNotify >= 500) {
+						lastPercent = percent;
+						lastNotify = now;
+						final int pct = percent;
+						btn.post(new Runnable() {
+							public void run() { btn.setText("下载中 " + pct + "%"); }
+						});
+						android.app.Notification.Builder b = new android.app.Notification.Builder(ctx);
+						if (android.os.Build.VERSION.SDK_INT >= 26) b.setChannelId(chId);
+						b.setSmallIcon(ctx.getApplicationInfo().icon);
+						b.setContentTitle("语音包替换器");
+						b.setContentText("正在下载 " + title + "  " + percent + "%");
+						b.setProgress(100, percent, false);
+						b.setOngoing(true);
+						b.setAutoCancel(false);
+						nm.notify(nid, b.build());
+					}
+				}
+			}
+			is.close();
+			os.close();
+			conn.disconnect();
+			return f.exists() && f.length() > 0;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return false;
+		}
 		@end
 	结束 方法
 
