@@ -1,8 +1,17 @@
-# 远程弹窗测试配置（纯提示，真机验证用）—— once=假，每次启动都弹，便于反复查看
-# 验证通过后：改成正式公告，或删去本文件 / show=假 下架。
-show=真
-id=notice-test-001
-title=弹窗测试
-message=这是一条远程下发的测试公告。\n如果能看到这段多行文字，说明弹窗拉取与渲染都正常。
+# 远程公告弹窗配置（对应 App 内「远程弹窗.t」）—— 当前已关闭（show=假），App 启动不弹。
+# 上传到仓库根目录，与 manifest.txt 同级；App 启动拉取本文件渲染弹窗。
+# 需要开启时：show 改为 真，并填写 id/title/message。
+#
+# show       真=启用弹窗，假=不弹
+# id         弹窗标识，用于去重，改 id 可让老用户再次弹出
+# title      弹窗标题
+# message    弹窗正文，换行写 \n
+# cancelable 真=可点外部 / 返回键关闭，假=必须点按钮
+# once       真=同 id 只弹一次，假=每次启动都弹
+
+show=假
+id=notice-disabled
+title=公告标题
+message=公告正文
 cancelable=真
-once=假
+once=真
