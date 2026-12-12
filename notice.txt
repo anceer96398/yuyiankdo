@@ -1,0 +1,11 @@
+# 远程弹窗测试配置（真机验证用）—— once=假，每次启动都弹，便于反复查看
+# 验证通过后：要么改成正式公告，要么删去本文件 / show=假 下架。
+show=真
+id=notice-test-001
+title=弹窗测试
+message=这是一条远程下发的测试公告。\n如果能看到这段多行文字，说明弹窗拉取与渲染都正常。
+positiveText=打开链接
+positiveUrl=https://example.com
+negativeText=关闭
+cancelable=真
+once=假
