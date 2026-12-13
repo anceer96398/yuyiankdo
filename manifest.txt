@@ -10,3 +10,4 @@
 WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/cover.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/wtm_baizi.zip
 WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang/cover.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang/wtm_youxiang.zip
 WTM_凯伊日系语音包|凯伊日系语音包 原作者:drggggS 搬运:Ance|-|7.97 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_kaiyi/cover.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_kaiyi/wtm_kaiyi.zip
+【测试】封面缩略图|列表缩略图测试条目（新封面）|-|测试|https://gitee.com/Anceer/yuyiankdo/raw/master/covers/test_startup.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/wtm_baizi.zip
