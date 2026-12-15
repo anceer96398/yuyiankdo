@@ -1,4 +1,4 @@
-# 名称|简介|版本|大小|列表缩略图|详情大图|下载地址（图片可空填 -；仅一张图时第6格填 -，详情回退列表图）
+# 名称|简介|版本|大小|文件夹路径（方案B自动拼 thumb.png/detail.png/pack.zip；也兼容旧的完整直链写法）
 公告|注：公告内容会随清单地址变化而变化，请辨别清单地址来源的合法性，谨防上当受骗
 公告|素材来源于网络，版权归原作者所有，仅供学习交流，请勿用于商用
 公告|覆盖替换前可在设置页开启自动备份；关闭时为同名覆盖，请自行备份原始文件
@@ -7,7 +7,7 @@
 公告|v4.0.2 加固：复制前自动创建目标目录、Root 按文件大小校验结果、Shizuku 管道排空防卡死，替换过程更稳定
 公告|v4.0.2.1 优化：在线下载显示真实进度百分比，按钮实时刷新“下载中 xx%”，下载期间禁用按钮
 公告|作者：Ance
-WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/cover.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/wtm_baizi.zip
-WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang/cover.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_youxiang/wtm_youxiang.zip
-WTM_凯伊日系语音包|凯伊日系语音包 原作者:drggggS 搬运:Ance|-|7.97 MB|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_kaiyi/cover.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_kaiyi/wtm_kaiyi.zip
-【测试】封面缩略图|列表缩略图测试条目（新封面）|-|测试|https://gitee.com/Anceer/yuyiankdo/raw/master/covers/test_startup.png|https://gitee.com/anceer/yuyiankdo/raw/master/covers/test_detail.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/wtm_baizi.zip
+WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|packs/wtm_baizi
+WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|packs/wtm_youxiang
+WTM_凯伊日系语音包|凯伊日系语音包 原作者:drggggS 搬运:Ance|-|7.97 MB|packs/wtm_kaiyi
+【测试】封面缩略图|列表缩略图测试条目（新封面）|-|测试|https://gitee.com/Anceer/yuyiankdo/raw/master/covers/test_startup.png|https://gitee.com/anceer/yuyiankdo/raw/master/covers/test_detail.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/pack.zip
