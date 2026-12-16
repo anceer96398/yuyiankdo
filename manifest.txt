@@ -11,4 +11,3 @@
 WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|packs/wtm_baizi
 WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|packs/wtm_youxiang
 WTM_凯伊日系语音包|凯伊日系语音包 原作者:drggggS 搬运:Ance|-|7.97 MB|packs/wtm_kaiyi
-【测试】封面缩略图|列表缩略图测试条目（新封面）|-|测试|https://gitee.com/Anceer/yuyiankdo/raw/master/covers/test_startup.png|https://gitee.com/anceer/yuyiankdo/raw/master/covers/test_detail.png|https://gitee.com/Anceer/yuyiankdo/raw/master/packs/wtm_baizi/pack.zip
