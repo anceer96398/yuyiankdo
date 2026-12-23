@@ -10,7 +10,7 @@
 # once       真=同 id 只弹一次，假=每次启动都弹
 
 show=真
-id=notice-maintain-002
+id=notice-maintain-004
 title=清单库维护通知
 message=为提升下个版本的使用体验，即日起将对清单库进行维护（至下个版本更新结束）。维护期间，你仍可使用「在线语音包」相关功能，但可能会遇到下载失败、语音包不匹配等问题，敬请谅解……
 cancelable=真
