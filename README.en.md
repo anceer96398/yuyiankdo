@@ -1,7 +1,7 @@
 # Voice Pack Replacer
 
 > A local voice pack manager and replacer for Android, default tuned for *War Thunder Mobile*; the game voice directory is customizable.
-> Version: v4.0 (stable)　Author: Ance (Anceer)　QQ Group: 1138355572
+> Version: v6.7　Author: Ance (Anceer)　QQ Group: 1138355572
 > License: **Non-commercial use only; commercial use prohibited** (see [LICENSE](LICENSE)); third-party attribution in [NOTICE.md](NOTICE.md)
 
 ---
@@ -18,23 +18,25 @@ Protected game voice directories are written through, in priority order: Shizuku
 
 - **Local management**: scans leaf-pack folders, lists name/file/size, filters by search, taps to preview `.mp3` and read TXT notes.
 - **Same-name overwrite**: copies pack `.bank` files to the game voice directory; backs up originals before overwrite when enabled; result dialog reports success/failure and failed files.
-- **Batch ZIP import**: multi-select packed ZIPs, validates format (at least one `.bank`/`.mp3`, no nested multi-level directories); renamed backups avoid overwriting existing packs.
-- **Group loose files**: multi-select `.bank`/`.mp3`, enter pack name and note, group into one new pack with `info.txt`.
-- **Pack to ZIP**: add loose files, enter name and TXT note, export a ZIP; name conflicts get a timestamp suffix; export does not rewrite the source pack's info.
-- **Online download**: loads a public manifest, shows announcements and list, search and single-select download, auto-extracts to the local pack directory; custom manifest URL, retry, and update check supported.
+- **Batch ZIP import**: multi-select packed ZIPs, validates format (one top-level pack folder, no nested multi-level directories); renamed backups avoid overwriting; extracted packs are re-read to confirm non-empty.
+- **Group loose files**: multi-select `.bank`/`.mp3`, enter pack name and note, group into one new pack with a plain-text info file.
+- **Pack to ZIP**: add loose files, enter name and TXT note, export a ZIP; name conflicts get a timestamp suffix; export does not rewrite the source pack's info; the editor can rename multiple `.bank` files one by one.
+- **Online download**: loads a public manifest, shows announcements and list, search and single-select download, auto-extracts to the local pack directory; large packs download by segments and merge locally with checksums; custom manifest URL, retry, and update check supported.
+- **Blocking download overlay**: while downloading from the detail page, a blocking overlay shows a paper-plane animation, allows cancel, a green check on success and a wrecked-tank notice on failure.
+- **Image placeholders**: thumbnails and detail images share loading / missing / failed three-state placeholders with a fade-in transition.
 - **Permission detection**: Settings shows Shizuku / Root / All-files access states with Shizuku authorization guidance.
 
 ## Structure
 
 ```
 .
-├── src/                # Tiecode window sources (9 .t files; place in project root to build)
+├── src/                # Tiecode window sources (25 .t files; place in project root to build)
 ├── docs/               # Build notes, pack format spec, API cheatsheet, design docs, tutorial
 ├── deps/               # Shizuku SDK 13.1.5 (api/provider/aidl/shared aar)
 ├── archived/           # Shelved and legacy files; NOT part of the build
 ├── apk/                # Released APKs (release artifacts)
 ├── packs/              # Voice pack data zips (assets © original authors)
-├── manifest.txt        # Online pack manifest: name|intro|version|size|download-url
+├── manifest.txt        # Online pack manifest: name|intro|version|size|thumb|detail|download-url
 ├── version.txt         # Current version, release notes, download link
 ├── LICENSE             # Non-commercial license (commercial use prohibited)
 ├── NOTICE.md           # Third-party dependency and asset attribution
@@ -44,13 +46,13 @@ Protected game voice directories are written through, in priority order: Shizuku
 ## Getting Started
 
 ### End users
-1. Download the latest `voicepack_4.0.apk` from `apk/`.
+1. Download the latest `voicepack_6.7.0.apk` from `apk/`.
 2. Allow installing apps from unknown sources in system settings.
 3. The package ID differs from older versions; **uninstall any old version before installing** (no over-the-air upgrade).
 4. On first launch, check the local pack directory, target directory and authorization status in Settings; preview before replacing.
 
 ### Developers (build from source)
-1. Create an Android project in the Tiecode IDE and place the 9 `.t` files from `src/` in the project root.
+1. Create an Android project in the Tiecode IDE and place the 25 `.t` files from `src/` in the project root.
 2. Attach the four aar files in `deps/` per the Shizuku SDK guide in `docs/编译说明.md`.
 3. Project config: target SDK 28, min SDK 24; use a valid lowercase dotted application ID.
 4. After building, verify Provider, SDK, signature and permissions per `docs/文件核对清单.md`.
@@ -71,8 +73,8 @@ Protected game voice directories are written through, in priority order: Shizuku
 ## Pack Format (quick view)
 
 - **Leaf pack**: the archive extracts to one pack folder containing files only, no nested subfolders.
-- **File roles**: `.bank` is replaced; `.mp3` is preview-only; `.txt` (`info.txt`) holds the pack info.
-- **Manifest line**: `name|intro|version|size|download-url`; `#` comments, blank lines ignored, empty fields use `-`, `公告|` starts an announcement line.
+- **File roles**: `.bank` is replaced; `.mp3` is preview-only; `.txt` (`1.txt` / `info.txt`) holds the pack info.
+- **Manifest line**: `name|intro|version|size|thumb|detail|download-url`, 7 fields; `#` comments, blank lines ignored, empty fields use `-`, `公告|` starts an announcement line; images may be a pack folder path the app resolves, field 6 may hold the segment count.
 
 ## Permission Channels
 
