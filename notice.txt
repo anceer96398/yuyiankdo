@@ -8,7 +8,7 @@
 
 show=真
 id=notice-stop-update-001
-title=版本更新停止通知
+title=停更通知
 message=感谢您长期以来对本软件的信任与支持！为进一步优化用户体验，本软件自即日起停止版本更新，现有功能仍可正常使用！感谢您的理解与陪伴…
 cancelable=真
 once=真
