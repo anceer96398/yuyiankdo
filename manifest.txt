@@ -12,4 +12,4 @@
 WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 搬运:Ance|-|5.66 MB|packs/wtm_baizi
 WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|packs/wtm_youxiang
 WTM_凯伊日系语音包|凯伊日系语音包 原作者:drggggS 搬运:Ance|-|7.97 MB|packs/wtm_kaiyi
-【测试】404占位|图片下架测试（缩略图感叹号/详情无人机404）|-|测试|packs/_test_404
+WTM_少女与战车语音整合包|少女与战车语音整合包 · 17 队车组（11 主系直接生效 + 6 次系手动替换）搬运:Ance|-|187.8 MB|packs/wtm_garupan|21
