@@ -7,7 +7,7 @@
 # once       真=同 id 只弹一次，假=每次启动都弹
 
 show=真
-id=notice-stop-update-001
+id=notice-stop-update-002
 title=停更通知
 message=感谢您长期以来对本软件的信任与支持！为进一步优化用户体验，本软件自即日起停止版本更新，现有功能仍可正常使用！感谢您的理解与陪伴…
 cancelable=真
