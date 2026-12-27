@@ -13,3 +13,4 @@ WTM_砂狼白子中系语音包|砂狼白子中系语音包 原作者:KoseiKiki 
 WTM_优香中系语音包|优香中系语音包 原作者:KoseiKiki 搬运:Ance|-|7.81 MB|packs/wtm_youxiang
 WTM_凯伊日系语音包|凯伊日系语音包 原作者:drggggS 搬运:Ance|-|7.97 MB|packs/wtm_kaiyi
 WTM_少女与战车语音整合包|少女与战车语音整合包 · 17 队车组语音（11 主系直接生效 + 6 次系手动替换）原作者:BadassMusicRadio 搬运:Ance|-|187.8 MB|packs/wtm_garupan|21
+WTM_端雷音效包|此包来源于网络，版权归原作者所有，仅供学习交流，请勿用于商用|-|136.09 MB|packs/wtm_sound|16
