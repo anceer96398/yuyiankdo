@@ -54,4 +54,36 @@
 		返回 英
 	结束 方法
 
+	// 清单多语串解析：zh:简体^tw:繁體^en:English；无 ^ 视为单语原文直接返回。
+	// 回退：简中→zh；繁中→tw（缺回退 zh）；其余语言→en（缺回退 zh，再缺回退原文）。
+	@静态
+	方法 多语(混合 : 文本) : 文本
+		@code
+		String s = #混合 == null ? "" : #混合;
+		if (s.length() == 0) return s;
+		if (s.indexOf("^") < 0) return s;
+		String cur = #<共享数据.取文本>("界面语言", "English");
+		String want;
+		if ("简体中文".equals(cur)) want = "zh";
+		else if ("台湾".equals(cur)) want = "tw";
+		else want = "en";
+		String zh = null, fallback = null;
+		String[] parts = s.split("\\^");
+		for (String p : parts) {
+			if (p == null) continue;
+			p = p.trim();
+			int c = p.indexOf(":");
+			if (c < 0) { fallback = p; continue; }
+			String lang = p.substring(0, c).trim();
+			String val = p.substring(c + 1).trim();
+			if ("zh".equals(lang)) zh = val;
+			if (want.equals(lang)) return val;
+		}
+		if ("tw".equals(want) && zh != null) return zh;
+		if (fallback != null) return fallback;
+		if (zh != null) return zh;
+		return s;
+		@end
+	结束 方法
+
 结束 类
