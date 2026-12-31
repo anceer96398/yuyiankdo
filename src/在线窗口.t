@@ -1,10 +1,12 @@
 /*
-	语音包替换器 v4 —— 在线资源窗口 · 深色暗夜 UI
+	语音包替换器 —— 在线资源窗口 · 深色暗夜 UI（RecyclerView 重构版）
 	- 进入本窗口自动拉取在线语音包清单：默认 Gitee 清单始终加载，自定义地址追加在后合并。
 	- 清单纯文本行格式，字段用 | 分隔：名称|简介|版本|大小|列表缩略图|详情大图|下载地址；# 注释行、空行忽略。
 	  注意：| 是正则元字符，解析用 寻找文本(indexOf) 字面量定位，不能用 分割文本("|")。
 	- 单击条目进入详情页，下载在详情页内发起并阻塞完成；完成后回主页面扫描查看。
 	- 资源由作者单向维护上传，本窗口只做拉取、展示，不含用户上传与账号后端。
+	- 列表使用原生 RecyclerView + 原生 Adapter/ViewHolder，条目在 onBind 内绑定数据，
+	  复用即重绑，避免旧 ListView 事后遍历补挂导致的滑动错乱（卡片变黑、缩略图串位、标题发虚）。
 
 	清单托管（Gitee 公开仓库 raw 直链）：Anceer/yuyiankdo，manifest.txt 在根目录，zip 在 packs/。
 	注意 raw 免认证文件 ≤10MB。
@@ -14,6 +16,8 @@
 @附加权限(安卓权限.文件权限_读取)
 @附加权限(安卓权限.文件权限_写入)
 @附加权限(安卓权限.管理外部文件权限)
+@导入Java("androidx.recyclerview.widget.RecyclerView")
+@导入Java("androidx.recyclerview.widget.LinearLayoutManager")
 类 在线窗口 : 窗口
 
 	@code
@@ -23,8 +27,15 @@
 	public static android.graphics.Bitmap warnBitmap = null;
 	public static android.graphics.Bitmap planeBitmap = null;
 	public static volatile boolean imgScrolling = false;
+	public static volatile int 代际 = 0;
 	public static final java.util.Map<String, String> 公告映射 = new java.util.concurrent.ConcurrentHashMap<>();
 	public static final java.util.concurrent.ExecutorService imgPool = java.util.concurrent.Executors.newFixedThreadPool(2);
+	// 原生 RecyclerView 句柄（跨方法共享）
+	public static androidx.recyclerview.widget.RecyclerView rv;
+	public static PackAdapter packAdapter;
+	public static androidx.recyclerview.widget.LinearLayoutManager rvLM;
+	public static final java.util.ArrayList<Item> items = new java.util.ArrayList<>();
+	public static boolean 渐显已播 = false;
 	@end
 
 	变量 默认清单地址 : 文本 = "https://gitee.com/anceer/yuyiankdo/raw/master/manifest.txt\nhttps://raw.giteeusercontent.com/jamdzt/war-thunder-moble-voice-packs/raw/master/manifest.txt"
@@ -33,33 +44,26 @@
 	变量 当前资源前缀 : 文本 = ""
 	变量 清单地址 : 文本 = ""
 
-	@布局配置([[根布局=真,宽度=-1,高度=-1]])
-	变量 滚动布局1 : 滚动布局
-	@布局配置([[父布局=滚动布局1,宽度=-1,高度=-1,纵向布局=真,内边距="14dp"]])
-	变量 线性布局1 : 线性布局
-	// 顶部导航栏：左返回 / 中标题
-	@布局配置([[父布局=线性布局1,宽度=-1,纵向布局=假,@下外边距="4dp"]])
+@布局配置([[根布局=真,宽度=-1,高度=-1]])
+	变量 空布局根 : 空布局
+	@布局配置([[父布局=空布局根,宽度=-1,高度=-1,纵向布局=真]])
+	变量 线性布局主 : 线性布局
+	// 顶部导航：左返回 + 搜索框
+	@布局配置([[父布局=线性布局主,宽度=-1,纵向布局=假,@下外边距="4dp",内边距="12dp"]])
 	变量 线性布局_导航 : 线性布局
 	@布局配置([[父布局=线性布局_导航,宽度="40dp",高度=-1]])
 	变量 按钮_返回 : 按钮
 	@布局配置([[父布局=线性布局_导航,宽度=0,高度=-1]])
-	变量 文本框1 : 文本框
-	@布局配置([[父布局=线性布局_导航,宽度="40dp",高度=-1]])
-	变量 导航占位 : 文本框
-	@布局配置([[父布局=线性布局1,宽度=-1,@外边距="12dp"]])
-	变量 文本框2 : 文本框
-	@布局配置([[父布局=线性布局1,宽度=-1,@外边距="12dp"]])
-	变量 卡片1 : 线性布局
-	@布局配置([[父布局=卡片1,宽度=-1,纵向布局=真,内边距="14dp"]])
-	变量 线性布局2 : 线性布局
-	@布局配置([[父布局=线性布局2,宽度=-1,@外边距="8dp"]])
 	变量 编辑框1 : 编辑框
-	@布局配置([[父布局=线性布局2,宽度=-1,@外边距="8dp"]])
-	变量 文本列表框1 : 文本列表框
-	@布局配置([[父布局=线性布局1,宽度=-1,@外边距="10dp"]])
-	变量 按钮3 : 按钮
-	@布局配置([[父布局=线性布局1,宽度=-1]])
+	// 底部加载进度条（一条线，到底且加载中时显示）
+	@布局配置([[父布局=线性布局主,宽度=-1,高度="3dp"]])
+	变量 进度条1 : 进度条
+	// 状态提示
+	@布局配置([[父布局=线性布局主,宽度=-1,@外边距="12dp"]])
 	变量 文本框3 : 文本框
+	// 悬浮重试圆按钮（右下角，@code 设定 FrameLayout 重力与边距）
+	@布局配置([[父布局=空布局根,宽度="48dp",高度="48dp"]])
+	变量 按钮3 : 按钮
 
 	变量 在线名称 : 文本集合
 	变量 在线简介 : 文本集合
@@ -113,18 +117,10 @@
 		本对象.状态栏字体黑色 = 假
 		本对象.显示标题栏 = 假
 
-		滚动布局1.完全显示 = 真
-		滚动布局1.背景颜色 = -15592682
+		空布局根.背景颜色 = -15592682
+		线性布局主.背景颜色 = -15592682
 
-		文本框1.粗体 = 真
-		文本框1.字体大小 = 18
-		文本框1.对齐方式 = 对齐方式.居中
-		文本框1.字体颜色 = -854793
-		文本框1.内容 = 语言工具.长文("在线语音包", "線上語音包", "Online voice packs")
-		线性布局_导航.权重(文本框1, 1.0)
-
-		文本框2.字体颜色 = -4603700
-		文本框2.内容 = 语言工具.长文("可用语音包（单击查看详情）", "可用語音包（點選檢視詳情）", "Available packs (tap to view details)")
+		线性布局_导航.权重(编辑框1, 1.0)
 
 		编辑框1.背景颜色 = -15263457
 		编辑框1.字体颜色 = -854793
@@ -133,10 +129,9 @@
 		编辑框1.单行输入 = 真
 		编辑框1.提示文本 = 语言工具.长文("搜索语音包名称 / 简介", "搜尋語音包名稱／簡介", "Search pack name / intro")
 		编辑框1.支持内容改变监听 = 真
-		文本列表框1.高度DP = 300
-		文本列表框1.分割线颜色 = -4603700
-		文本列表框1.分割线高度 = 像素操作.DP到PX(1)
-		文本列表框1.显示滑块条 = 真
+
+		进度条1.可视 = 假
+		进度条1.模糊进度 = 真
 
 		按钮_返回.背景颜色 = -15592682
 		按钮_返回.字体颜色 = -854793
@@ -145,28 +140,30 @@
 		按钮_返回.对齐方式 = 对齐方式.居中
 		按钮_返回.内容 = "‹"
 
-		按钮3.背景颜色 = -14013132
 		按钮3.字体颜色 = -1644050
+		按钮3.字体大小 = 17
 		按钮3.对齐方式 = 对齐方式.居中
-		按钮3.内边距DP = 11
-		按钮3.内容 = 语言工具.长文("重试加载清单", "重試載入清單", "Retry loading manifest")
+		按钮3.内容 = "↻"
 
 		文本框3.字体颜色 = -4603700
 		文本框3.内容 = 语言工具.长文("正在加载在线清单…", "正在載入線上清單…", "Loading online manifest…")
 
 		订阅事件()
 
-		// 按钮按压回弹反馈（列表按压已在 提亮在线列表项 的触摸监听内处理）
+		// 按钮按压回弹反馈
 		挂按钮按压()
 		// 按钮圆角背景（液态玻璃）
 		挂圆角按钮()
-		// 卡片面板圆角卡片底
-		挂卡片背景()
+		// 底部加载进度条（一条线，蓝红涌动）
+		挂底部进度条()
+		// 初始化原生 RecyclerView 列表
+		初始化在线列表()
+
 		// 入场动画：淡入
 		变量 淡入 : 透明动画 = 透明动画.新建(0.0, 1.0)
 		淡入.播放时间 = 300
 		淡入.保持最终状态 = 真
-		线性布局1.播放动画(淡入)
+		线性布局主.播放动画(淡入)
 
 		拉取在线清单()
 	结束 事件
@@ -174,41 +171,6 @@
 	事件 在线窗口 : 被重新启动()
 		// 从详情/下载页返回：按当前选中成员重绘列表，避免高亮停留在旧条目
 		刷新在线列表(假)
-	结束 事件
-
-	事件 文本列表框1:项目被单击(被单击组件 : 可视化组件, 索引 : 整数)
-		日志工具.记录("在线列表单击：可见索引=" + 索引)
-		如果 索引 >= 0 且 索引 < 可见索引.长度 则
-			变量 原始索引 : 整数 = 可见索引[索引].到整数()
-			如果 原始索引 >= 0 且 原始索引 < 在线名称.长度 则
-				已选索引 = 原始索引
-				变量 显示名 : 文本 = 语言工具.多语(在线名称[原始索引])
-				变量 显示简介 : 文本 = 语言工具.多语(在线简介[原始索引])
-				已选名称 = 在线名称[原始索引]
-				已选地址 = 在线地址[原始索引]
-				// 写入详情页共享数据并跳转
-				共享数据.置文本("详情_包名", 显示名)
-				共享数据.置文本("详情_简介", 显示简介)
-				共享数据.置文本("详情_版本", 在线版本[原始索引])
-				共享数据.置文本("详情_大小", 在线大小[原始索引])
-				// 详情大图优先取独立详情图，未填则回退列表图
-				变量 大图 : 文本 = 在线详情图[原始索引]
-				如果 大图.为空() 或 大图 == "-" 则
-					大图 = 在线图片[原始索引]
-				结束 如果
-				共享数据.置文本("详情_图片", 大图)
-				共享数据.置文本("详情_地址", 在线地址[原始索引])
-				@code
-				String src = #在线来源.size() > #原始索引 ? #在线来源.get(#原始索引) : "";
-				String notice = 公告映射.get(src);
-				if (notice == null) notice = "";
-				#<共享数据.置文本>("详情_公告", notice);
-				@end
-				// 先按刚选中的条目重绘高亮，再进入详情页
-				刷新在线列表(假)
-				切换窗口(语音包详情窗口)
-			结束 如果
-		结束 如果
 	结束 事件
 
 	事件 编辑框1:内容被改变()
@@ -228,10 +190,91 @@
 		关闭窗口()
 	结束 事件
 
+	// ===== 原生 RecyclerView 初始化：挂到线性布局主（导航之下、进度条之上，权重撑满） =====
+	方法 初始化在线列表()
+		@code
+		final android.app.Activity act = this;
+		try {
+			items.clear();
+			渐显已播 = false;
+			rv = new androidx.recyclerview.widget.RecyclerView(act);
+			rvLM = new androidx.recyclerview.widget.LinearLayoutManager(act);
+			rv.setLayoutManager(rvLM);
+			rv.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+			rv.setClipToPadding(false);
+			int pad = #<像素操作.DP到PX>(12);
+			rv.setPadding(pad, 0, pad, 0);
+			android.widget.LinearLayout.LayoutParams rvLp = new android.widget.LinearLayout.LayoutParams(
+				android.widget.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+			((android.widget.LinearLayout) #线性布局主.getView()).addView(rv, 1, rvLp);
+			packAdapter = new PackAdapter(act, items, new OnPick() {
+				public void onPick(int pos) {
+					#handlePick(pos);
+				}
+			}, new Runnable() {
+				public void run() {
+					if (rv != null) rv.post(new Runnable() {
+						public void run() { 刷新进度条显隐(); }
+					});
+				}
+			});
+			rv.setAdapter(packAdapter);
+			// 滚动状态：控制图片异步回填时机 + 底部进度条显隐
+			rv.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+				public void onScrollStateChanged(androidx.recyclerview.widget.RecyclerView view, int state) {
+					if (state == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) {
+						imgScrolling = false;
+						刷新进度条显隐();
+					} else {
+						imgScrolling = true;
+					}
+				}
+				public void onScrolled(androidx.recyclerview.widget.RecyclerView view, int dx, int dy) {
+					刷新进度条显隐();
+				}
+			});
+		} catch (Throwable t) {
+			#<日志工具.记录>("初始化在线列表 异常：" + t.toString());
+		}
+		@end
+	结束 方法
+
+	// ===== 单击条目（由 Adapter 回调）：可见位置 → 原始下标，写共享数据并跳详情页 =====
+	方法 handlePick(位置 : 整数)
+		日志工具.记录("在线列表单击：可见位置=" + 位置)
+		如果 位置 >= 0 且 位置 < 可见索引.长度 则
+			变量 原始索引 : 整数 = 可见索引[位置].到整数()
+			如果 原始索引 >= 0 且 原始索引 < 在线名称.长度 则
+				已选索引 = 原始索引
+				变量 显示名 : 文本 = 语言工具.多语(在线名称[原始索引])
+				变量 显示简介 : 文本 = 语言工具.多语(在线简介[原始索引])
+				已选名称 = 在线名称[原始索引]
+				已选地址 = 在线地址[原始索引]
+				共享数据.置文本("详情_包名", 显示名)
+				共享数据.置文本("详情_简介", 显示简介)
+				共享数据.置文本("详情_版本", 在线版本[原始索引])
+				共享数据.置文本("详情_大小", 在线大小[原始索引])
+				变量 大图 : 文本 = 在线详情图[原始索引]
+				如果 大图.为空() 或 大图 == "-" 则
+					大图 = 在线图片[原始索引]
+				结束 如果
+				共享数据.置文本("详情_图片", 大图)
+				共享数据.置文本("详情_地址", 在线地址[原始索引])
+				@code
+				String src = #在线来源.size() > #原始索引 ? #在线来源.get(#原始索引) : "";
+				String notice = 公告映射.get(src);
+				if (notice == null) notice = "";
+				#<共享数据.置文本>("详情_公告", notice);
+				@end
+				刷新在线列表(假)
+				切换窗口(语音包详情窗口)
+			结束 如果
+		结束 如果
+	结束 方法
+
 	// ===== 后台拉取多条清单并合并解析（先到保留去重） =====
 	方法 拉取在线清单()
 		日志工具.记录("拉取清单：" + 清单地址)
-		// 进入流程先清空一次，后台线程逐条追加解析
 		在线名称.清空()
 		在线简介.清空()
 		在线版本.清空()
@@ -246,6 +289,10 @@
 		已选地址 = ""
 		@code
 		公告映射.clear();
+		代际++;
+		items.clear();
+		渐显已播 = false;
+		if (packAdapter != null) packAdapter.notifyDataSetChanged();
 		@end
 		在线跳过 = 0
 		进行中 = 真
@@ -260,7 +307,6 @@
 				如果 地址干净.为空() == 假 则
 					变量 清单文本 : 文本 = 网络.取网页源码_同步(地址干净, 空, 15000)
 					清单文本 = 清理清单文本(清单文本)
-					// UTF-8 解出大量替换符时，按 GBK 重取一次（兼容非 UTF-8 清单）
 					如果 疑似非UTF8(清单文本) 则
 						变量 清单文本备 : 文本 = 网络.取网页源码_同步(地址干净, 空, 15000, "GBK")
 						如果 清单文本备.为空() == 假 且 疑似非UTF8(清单文本备) == 假 则
@@ -376,7 +422,6 @@
 
 	// ===== 解析纯文本清单（追加模式；多清单合并时先到保留去重） =====
 	// 新格式 7 段：名称|简介|版本|大小|列表缩略图|详情大图|下载地址；兼容 6 段（仅一图）、5 段（无图）
-	// 公告行：公告|正文内容（可多行，逐行累积换行拼接）
 	方法 解析清单(清单文本 : 文本, 来源地址 : 文本)
 		变量 行数组 : 文本[] = 清单文本.分割文本("\n")
 		变量 本公告 : 文本 = ""
@@ -386,7 +431,8 @@
 				如果 是否为公告行(行内容) 则
 					变量 公告竖 : 整数 = 行内容.寻找文本("|")
 					变量 公告一句 : 文本 = 行内容.取文本右边(公告竖 + 1).删首尾空()
-					如果 公告一句.为空() == 假 则
+					如果 公告一句.为空() 则
+					否则
 						如果 本公告.为空() 则
 							本公告 = 公告一句
 						否则
@@ -415,7 +461,6 @@
 								变量 详情图 : 文本 = "-"
 								变量 地址 : 文本 = ""
 								变量 seg5 : 文本 = 行内容.取文本右边(p4 + 1).删首尾空()
-								// 方案B扩展：第5段文件夹，可选第6段分卷数 N（写法 文件夹|N）；分卷地址按 part01;part02;… 分号连接
 								变量 文件夹B : 文本 = seg5
 								变量 卷数B : 整数 = 1
 								变量 竖5 : 整数 = seg5.寻找文本("|")
@@ -482,45 +527,54 @@
 		@end
 	结束 方法
 
-	// ===== 刷新在线列表（按关键词过滤；可见索引映射回全量条目） =====
+	// ===== 刷新在线列表（按关键词过滤；可见索引映射回全量条目；重建原生 items 快照） =====
 	方法 刷新在线列表(播动画 : 逻辑型)
 		可见索引.清空()
-		文本列表框1.清空()
+		@code
+		items.clear();
+		@end
 		变量 关键词 : 文本 = 编辑框1.内容.删首尾空().到小写()
 		循环(i, 0, 在线名称.长度)
 			变量 原名 : 文本 = 语言工具.多语(在线名称[i]) + " " + 语言工具.多语(在线简介[i])
 			变量 匹配串 : 文本 = 原名.到小写()
 			如果 关键词.为空() 或 匹配串.寻找文本(关键词) >= 0 则
-				变量 标题 : 文本 = 语言工具.多语(在线名称[i])
-				如果 在线版本[i].为空() == 假 且 在线版本[i] != "-" 则
-					标题 = 标题 + "  " + 在线版本[i]
-				结束 如果
-				如果 在线大小[i].为空() == 假 则
-					标题 = 标题 + "  " + 在线大小[i]
-				结束 如果
-				如果 在线简介[i].为空() == 假 则
-					标题 = 标题 + "\n" + 语言工具.多语(在线简介[i])
-				结束 如果
-				如果 i == 已选索引 则
-					标题 = "▶ " + 标题
-				否则
-					标题 = "　　" + 标题
-				结束 如果
 				可见索引.添加成员(i.到文本())
-				文本列表框1.添加项目(标题)
+				@code
+				Item it = new Item();
+				it.fullIndex = #i;
+				it.name = #<语言工具.多语>(#在线名称.get(#i));
+				it.intro = #<语言工具.多语>(#在线简介.get(#i));
+				it.version = #在线版本.get(#i);
+				it.size = #在线大小.get(#i);
+				it.imgUrl = #在线图片.get(#i);
+				it.selected = (#i == #已选索引);
+				items.add(it);
+				@end
 			结束 如果
 		结束 循环
+		// 空态提示条目
 		如果 可见索引.长度 <= 0 则
 			如果 关键词.为空() 则
 				变量 _E2 : 文本 = 语言工具.长文("（清单暂无语音包，或加载失败，可点「重试加载清单」）", "（清單暫無語音包，或載入失敗，可點「重試載入清單」）", "(No packs in the manifest, or loading failed; tap Retry loading manifest)")
-				文本列表框1.添加项目(_E2)
+				@code
+				Item empty = new Item();
+				empty.isEmpty = true;
+				empty.emptyText = #_E2;
+				items.add(empty);
+				@end
 			否则
 				变量 _E3 : 文本 = 语言工具.长文("（没有匹配", "（沒有符合", "(No packs matching") + 编辑框1.内容.删首尾空() + 语言工具.长文("的语音包）", "的語音包）", ")")
-				文本列表框1.添加项目(_E3)
+				@code
+				Item empty = new Item();
+				empty.isEmpty = true;
+				empty.emptyText = #_E3;
+				items.add(empty);
+				@end
 			结束 如果
 		结束 如果
-		文本列表框1.更新项目()
-		提亮在线列表项()
+		@code
+		if (packAdapter != null) packAdapter.notifyDataSetChanged();
+		@end
 		如果 播动画 则
 			在线条目渐显()
 		结束 如果
@@ -551,318 +605,84 @@
 		@end
 	结束 方法
 
-	// ===== 按钮液态玻璃：半透填充 + 高光描边，圆角 16dp（主青蓝 / 次白透） =====
-	// ===== 按钮圆角背景：主青蓝 / 次灰，圆角 12dp =====
+	// ===== 悬浮重试圆按钮：圆形 OVAL，定位右下角 =====
 	方法 挂圆角按钮()
 		@code
-		float r = #<像素操作.DP到PX>(12);
-		android.view.View[] btns = { #按钮3.getView() };
-		int[] colors = { -14013132 };
-		for (int i = 0; i < btns.length; i++) {
-			if (btns[i] == null) continue;
-			android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-			gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-			gd.setCornerRadius(r);
-			gd.setColor(colors[i]);
-			gd.setStroke(#<像素操作.DP到PX>(1), 0x12FFFFFF);
-			btns[i].setBackground(gd);
-			btns[i].setElevation(#<像素操作.DP到PX>(3));
+		android.view.View fab = #按钮3.getView();
+		if (fab == null) return;
+		android.widget.FrameLayout root = #空布局根.getView();
+		int size = #<像素操作.DP到PX>(48);
+		int margin = #<像素操作.DP到PX>(20);
+		android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+		gd.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+		gd.setColor(-14013132);
+		gd.setStroke(#<像素操作.DP到PX>(1), 0x12FFFFFF);
+		fab.setBackground(gd);
+		fab.setElevation(#<像素操作.DP到PX>(6));
+		if (root != null) {
+			android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(size, size);
+			lp.gravity = android.view.Gravity.END | android.view.Gravity.BOTTOM;
+			lp.rightMargin = margin;
+			lp.bottomMargin = margin;
+			fab.setLayoutParams(lp);
 		}
 		@end
 	结束 方法
 
-	// ===== 卡片面板圆角卡片底：卡片色 -14802906，圆角 16dp =====
-		方法 挂卡片背景()
-			@code
-			float r = #<像素操作.DP到PX>(16);
-			android.view.View c = #卡片1.getView();
-			if (c == null) { return; }
-			android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-			gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-			gd.setCornerRadius(r);
-			gd.setColors(new int[]{0xFF23252C, 0xFF181A1F});
-			gd.setStroke(#<像素操作.DP到PX>(1), 0x16FFFFFF);
-			c.setBackground(gd);
-			c.setElevation(#<像素操作.DP到PX>(6));
-			@end
-		结束 方法
-
-	// 遍历列表已展示条目：文字提亮 + 左侧缩略图（圆角占位 + 异步网络图回填，tag 防滚动错位）
-	方法 提亮在线列表项()
+	// ===== 底部加载进度条：一条线，蓝红涌动 =====
+	方法 挂底部进度条()
 		@code
-		android.widget.ListView lv = (android.widget.ListView) #文本列表框1.getView();
-		if (lv == null) return;
-		imgScrolling = false;
-		// 占位图只解码一次并静态复用，避免每次提亮都 Base64 解码 + 解码位图
-		if (warnBitmap == null) {
-			try {
-				byte[] wRaw = android.util.Base64.decode(#<警告感叹号嵌图.取数据>(), android.util.Base64.DEFAULT);
-				warnBitmap = android.graphics.BitmapFactory.decodeByteArray(wRaw, 0, wRaw.length);
-			} catch (Exception ex) {
-				#<日志工具.记录>("在线窗口.t 异常：" + ex.toString()); }
-		}
-		if (planeBitmap == null) {
-			try {
-				byte[] pRaw = android.util.Base64.decode(#<纸飞机嵌图.取数据>(), android.util.Base64.DEFAULT);
-				planeBitmap = android.graphics.BitmapFactory.decodeByteArray(pRaw, 0, pRaw.length);
-			} catch (Exception ex) {
-				#<日志工具.记录>("在线窗口.t 异常：" + ex.toString()); }
-		}
-		final Runnable paint = new Runnable() {
-			public void run() {
-				try {
-				int sel = #已选索引;
-				final java.util.Map<android.view.View, String> urlMap = new java.util.WeakHashMap<>();
-				final float padL = #<像素操作.DP到PX>(12);
-				final float padV = #<像素操作.DP到PX>(14);
-				final float radius = #<像素操作.DP到PX>(12);
-				final int thumb = #<像素操作.DP到PX>(56);
-				final float thumbRadius = #<像素操作.DP到PX>(10);
-				final float thumbPad = #<像素操作.DP到PX>(10);
-				for (int i = 0; i < lv.getChildCount(); i++) {
-					android.view.View v = lv.getChildAt(i);
-					if (v instanceof android.widget.TextView) {
-						final android.widget.TextView tv = (android.widget.TextView) v;
-						boolean selected = false;
-						int pos = lv.getPositionForView(v);
-						String rawUrl = "";
-						try {
-							if (pos >= 0 && pos < #可见索引.size()) {
-								int full = Integer.parseInt(#可见索引.get(pos));
-								selected = (full == sel);
-								rawUrl = #在线图片.get(full);
-							}
-						} catch (Exception e) {
-							#<日志工具.记录>("在线窗口.t 异常：" + e.toString()); }
-						final String url = rawUrl == null ? "" : rawUrl;
-						CharSequence raw = tv.getText();
-						android.text.SpannableString ss = new android.text.SpannableString(raw == null ? "" : raw);
-						int nl = ss.toString().indexOf('\n');
-						int titleEnd = nl >= 0 ? nl : ss.length();
-						int titleColor = selected ? -16051688 : -854793;
-						int subColor = selected ? -17280576 : -1643792;
-						ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, titleEnd, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-						ss.setSpan(new android.text.style.AbsoluteSizeSpan(15, true), 0, titleEnd, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-						ss.setSpan(new android.text.style.ForegroundColorSpan(titleColor), 0, titleEnd, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-						if (nl >= 0) {
-							ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), nl + 1, ss.length(), android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-							ss.setSpan(new android.text.style.AbsoluteSizeSpan(12, true), nl + 1, ss.length(), android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-							ss.setSpan(new android.text.style.ForegroundColorSpan(subColor), nl + 1, ss.length(), android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-						}
-						tv.setText(ss);
-						if (selected) {
-							android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-							gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-							gd.setCornerRadius(radius);
-							gd.setColor(-13058568);
-							tv.setBackground(gd);
-						} else {
-							tv.setBackgroundColor(0);
-							tv.setTextColor(-1643792);
-						}
-						tv.setPadding((int) padL, (int) padV, (int) padL, (int) padV);
-						tv.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-						// 左侧缩略图：圆角占位 + 异步采样下载回填，tag 防滚动错位
-						tv.setCompoundDrawablePadding((int) thumbPad);
-						urlMap.put(tv, url);
-						final android.graphics.drawable.GradientDrawable ph = new android.graphics.drawable.GradientDrawable();
-						ph.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-						ph.setCornerRadius(thumbRadius);
-						ph.setColor(-15263457);
-						if (url.isEmpty() || url.equals("-")) {
-							if (warnBitmap != null) {
-								android.graphics.drawable.BitmapDrawable db = new android.graphics.drawable.BitmapDrawable(tv.getResources(), warnBitmap);
-								db.setBounds(0, 0, thumb, thumb);
-								tv.setCompoundDrawables(db, null, null, null);
-							} else {
-								ph.setBounds(0, 0, thumb, thumb);
-								tv.setCompoundDrawables(ph, null, null, null);
-							}
-						} else {
-							final android.widget.TextView fTv = tv;
-							android.graphics.Bitmap cached = imgCache.get(url);
-							if (cached != null) {
-								android.graphics.drawable.BitmapDrawable cb = new android.graphics.drawable.BitmapDrawable(fTv.getResources(), cached);
-								cb.setBounds(0, 0, thumb, thumb);
-								fTv.setCompoundDrawables(cb, null, null, null);
-							} else if (planeBitmap != null) {
-								android.graphics.drawable.BitmapDrawable pb = new android.graphics.drawable.BitmapDrawable(fTv.getResources(), planeBitmap);
-								pb.setBounds(0, 0, thumb, thumb);
-								fTv.setCompoundDrawables(pb, null, null, null);
-							} else {
-								ph.setBounds(0, 0, thumb, thumb);
-								fTv.setCompoundDrawables(ph, null, null, null);
-							}
-							if (!imgLoading.contains(url) && !imgScrolling) {
-								imgLoading.add(url);
-							imgPool.execute(new Runnable() {
-								public void run() {
-									android.graphics.Bitmap bm = null;
-									String err = "";
-									try {
-										java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-										java.lang.String cur = url;
-										boolean ok = false;
-													int lastCode = -1;
-										for (int hop = 0; hop < 5; hop++) {
-											java.net.URL u = new java.net.URL(cur);
-											java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
-											c.setConnectTimeout(10000);
-											c.setReadTimeout(10000);
-											c.setInstanceFollowRedirects(true);
-											c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) VoicePackReplacer");
-											int code = c.getResponseCode();
-													lastCode = code;
-											if (code >= 300 && code < 400) {
-												String loc = c.getHeaderField("Location");
-												c.disconnect();
-												if (loc == null) break;
-												cur = loc.startsWith("http") ? loc : new java.net.URL(u, loc).toString();
-												continue;
-											}
-											if (code >= 200 && code < 300) {
-												java.io.InputStream is = c.getInputStream();
-												byte[] buf = new byte[4096];
-												int n;
-												while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
-												is.close();
-												ok = true;
-											}
-											c.disconnect();
-											break;
-										}
-										if (!ok) throw new Exception("图片下载失败 code=" + lastCode + " url=" + url);
-										byte[] raw = bos.toByteArray();
-										android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-										o.inJustDecodeBounds = true;
-										android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-										int maxSide = Math.max(o.outWidth, o.outHeight);
-										o.inJustDecodeBounds = false;
-										o.inSampleSize = maxSide > 256 ? Math.max(1, maxSide / 256) : 1;
-										bm = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-									} catch (Exception e) {
-										#<日志工具.记录>("在线窗口.t 异常：" + e.toString()); bm = null; err = e.toString(); }
-									final android.graphics.Bitmap result = bm;
-									final String errMsg = err;
-									imgLoading.remove(url);
-									if (result != null) ImgCache.put(url, result, imgCache);
-									fTv.post(new Runnable() {
-										public void run() {
-											if (!url.equals(urlMap.get(fTv))) return;
-											if (result == null) {
-												if (!errMsg.isEmpty()) #<日志工具.记录>("缩略图下载失败：" + errMsg);
-												if (warnBitmap != null) {
-													android.graphics.drawable.BitmapDrawable wb = new android.graphics.drawable.BitmapDrawable(fTv.getResources(), warnBitmap);
-													wb.setBounds(0, 0, thumb, thumb);
-													fTv.setCompoundDrawables(wb, null, null, null);
-												}
-												return;
-											}
-											final android.graphics.drawable.BitmapDrawable bmp = new android.graphics.drawable.BitmapDrawable(fTv.getResources(), result);
-											bmp.setBounds(0, 0, thumb, thumb);
-											bmp.setAlpha(0);
-											fTv.setCompoundDrawables(bmp, null, null, null);
-											android.animation.ValueAnimator fa = android.animation.ValueAnimator.ofInt(0, 255);
-											fa.setDuration(200);
-											fa.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-												public void onAnimationUpdate(android.animation.ValueAnimator anim) {
-													bmp.setAlpha((Integer) anim.getAnimatedValue());
-												}
-											});
-											try { fa.start(); } catch (Throwable fe) { bmp.setAlpha(255); }
-										}
-									});
-								}
-							});
-							}
-						}
-					}
-				}
-			} catch (Throwable t) {
-				#<日志工具.记录>("在线列表提亮异常：" + t.toString());
-			}
-			}
-		};
-		lv.setOnTouchListener(new android.view.View.OnTouchListener() {
-			public boolean onTouch(android.view.View v, android.view.MotionEvent e) {
-				int act = e.getAction();
-				android.widget.ListView lv = (android.widget.ListView) v;
-				android.view.View child = null;
-				float x = e.getX();
-				float y = e.getY();
-				for (int i = 0; i < lv.getChildCount(); i++) {
-					android.view.View c = lv.getChildAt(i);
-					android.graphics.Rect r = new android.graphics.Rect();
-					c.getHitRect(r);
-					if (r.contains((int) x, (int) y)) { child = c; break; }
-				}
-				if (act == android.view.MotionEvent.ACTION_DOWN) {
-					v.getParent().requestDisallowInterceptTouchEvent(true);
-					if (child != null) {
-						child.animate().scaleX(0.98f).scaleY(0.98f).setDuration(120).start();
-					}
-				} else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
-					v.getParent().requestDisallowInterceptTouchEvent(false);
-					if (child != null) {
-						child.animate().scaleX(1f).scaleY(1f).setDuration(160)
-							.setInterpolator(new android.view.animation.OvershootInterpolator(1.05f))
-							.start();
-					}
-				}
-				return false;
-			}
-		});
-		lv.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
-			public void onScrollStateChanged(android.widget.AbsListView view, int state) {
-				if (state == 0) { // SCROLL_STATE_IDLE = 0
-					imgScrolling = false;
-					view.post(paint);
-				} else {
-					imgScrolling = true;
-				}
-			}
-			public void onScroll(android.widget.AbsListView view, int firstVisible, int visibleCount, int totalCount) {
-				// 滚动过程中不做全量重绘，样式与背景保持绑定结果，避免主线程逐帧重建
-			}
-		});
-		lv.post(paint);
-		lv.postDelayed(paint, 160);
+		android.widget.ProgressBar pb = #进度条1.getView();
+		if (pb == null) return;
+		android.graphics.drawable.GradientDrawable fg = new android.graphics.drawable.GradientDrawable(
+			android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+			new int[]{0xFF3B82C4, 0xFFFF5252, 0xFF3B82C4});
+		fg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+		pb.setIndeterminateDrawable(fg);
+		pb.setVisibility(android.view.View.GONE);
 		@end
 	结束 方法
 
-	// ===== 在线列表条目从上到下逐条渐显（仅本次刷新首次挂载时播放，滚动复用不再重播） =====
+	// ===== 进度条显隐：到底部且仍在加载时显示，离开底部即隐藏；后台继续加载 =====
+	方法 刷新进度条显隐()
+		@code
+		try {
+			android.widget.ProgressBar pb = #进度条1.getView();
+			if (pb == null || rv == null) return;
+			boolean loading = #进行中 || !imgLoading.isEmpty();
+			boolean atBottom = !rv.canScrollVertically(1);
+			pb.setVisibility((loading && atBottom) ? android.view.View.VISIBLE : android.view.View.GONE);
+		} catch (Throwable t) {
+			#<日志工具.记录>("进度条显隐 异常：" + t.toString());
+		}
+		@end
+	结束 方法
+
+	// ===== 在线列表条目从上到下逐条渐显（仅首次挂载时播放，复用不重播） =====
 	方法 在线条目渐显()
 		@code
-		android.widget.ListView lv = (android.widget.ListView) #文本列表框1.getView();
-		if (lv == null) return;
-		lv.setTag(null);
+		if (渐显已播) return;
+		if (rv == null) return;
 		final int pad = #<像素操作.DP到PX>(18);
 		final android.view.animation.DecelerateInterpolator decel = new android.view.animation.DecelerateInterpolator();
 		final int gap = 110;
 		final int dur = 300;
-		final Runnable anim = new Runnable() {
+		rv.postDelayed(new Runnable() {
 			public void run() {
-				if (lv.getTag() != null) return;
-				int n = lv.getChildCount();
+				if (渐显已播) return;
+				int n = rv.getChildCount();
 				for (int i = 0; i < n; i++) {
-					final android.view.View v = lv.getChildAt(i);
+					final android.view.View v = rv.getChildAt(i);
 					if (v == null) continue;
 					v.setAlpha(0f);
 					v.setTranslationY((float) pad);
 					final long delay = Math.min(i, 8) * gap;
-					lv.postDelayed(new Runnable() {
-						public void run() {
-							v.animate().alpha(1f).translationY(0f)
-							.setInterpolator(decel)
-							.setDuration(dur)
-							.start();
-						}
-					}, delay);
+					v.animate().alpha(1f).translationY(0f)
+						.setInterpolator(decel).setDuration(dur).setStartDelay(delay).start();
 				}
-				lv.setTag(Boolean.TRUE);
+				渐显已播 = true;
 			}
-		};
-		lv.postDelayed(anim, 80);
+		}, 80);
 		@end
 	结束 方法
 
@@ -879,7 +699,269 @@
 		tv.animate().alpha(1f).setDuration(180).start();
 		@end
 	结束 方法
+
+	// ===== 补零两位：卷号 1→"01"，保证 part 文件排序与合并顺序一致 =====
+	方法 补零两位(数 : 整数) : 文本
+		如果 数 < 10 则
+			返回 "0" + 数.到文本()
+		结束 如果
+		返回 数.到文本()
+	结束 方法
+
 @code
+// ===== 条目数据快照 =====
+static class Item {
+	public String name = "";
+	public String intro = "";
+	public String version = "";
+	public String size = "";
+	public String imgUrl = "";
+	public String emptyText = "";
+	public int fullIndex = -1;
+	public boolean selected = false;
+	public boolean isEmpty = false;
+}
+
+// ===== 条目单击回调 =====
+static interface OnPick {
+	void onPick(int pos);
+}
+
+// ===== RecyclerView 适配器 =====
+static class PackAdapter extends androidx.recyclerview.widget.RecyclerView.Adapter<PackVH> {
+	final android.content.Context ctx;
+	final java.util.ArrayList<Item> list;
+	final OnPick pick;
+	final Runnable afterLoad;
+	final int thumb;
+	final float padL;
+	final float padV;
+	final float radius;
+	final float thumbRadius;
+	final float thumbPad;
+
+	public PackAdapter(android.content.Context c, java.util.ArrayList<Item> l, OnPick p, Runnable after) {
+		ctx = c; list = l; pick = p; afterLoad = after;
+		float d = c.getResources().getDisplayMetrics().density;
+		thumb = (int) (56 * d);
+		padL = 12 * d; padV = 14 * d; radius = 12 * d;
+		thumbRadius = 10 * d; thumbPad = 10 * d;
+	}
+
+	public int getItemCount() { return list == null ? 0 : list.size(); }
+
+	public PackVH onCreateViewHolder(android.view.ViewGroup parent, int viewType) {
+		android.widget.LinearLayout card = new android.widget.LinearLayout(ctx);
+		card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+		card.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+		int pad = (int) padV;
+		card.setPadding((int) padL, pad, (int) padL, pad);
+		android.widget.LinearLayout.LayoutParams cardLp = new android.widget.LinearLayout.LayoutParams(
+			android.widget.ViewGroup.LayoutParams.MATCH_PARENT, android.widget.ViewGroup.LayoutParams.WRAP_CONTENT);
+		cardLp.bottomMargin = (int) (10 * ctx.getResources().getDisplayMetrics().density);
+		card.setLayoutParams(cardLp);
+
+		android.widget.ImageView thumb = new android.widget.ImageView(ctx);
+		thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+		android.widget.LinearLayout.LayoutParams thumbLp = new android.widget.LinearLayout.LayoutParams(this.thumb, this.thumb);
+		thumbLp.rightMargin = (int) thumbPad;
+		thumb.setLayoutParams(thumbLp);
+		card.addView(thumb);
+
+		android.widget.LinearLayout col = new android.widget.LinearLayout(ctx);
+		col.setOrientation(android.widget.LinearLayout.VERTICAL);
+		android.widget.LinearLayout.LayoutParams colLp = new android.widget.LinearLayout.LayoutParams(0,
+			android.widget.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+		col.setLayoutParams(colLp);
+		android.widget.TextView title = new android.widget.TextView(ctx);
+		title.setMaxLines(2);
+		android.widget.TextView intro = new android.widget.TextView(ctx);
+		intro.setMaxLines(3);
+		col.addView(title);
+		col.addView(intro);
+		card.addView(col);
+
+		android.widget.TextView empty = new android.widget.TextView(ctx);
+		empty.setGravity(android.view.Gravity.CENTER);
+		empty.setPadding((int) padL, (int) padV, (int) padL, (int) padV);
+		empty.setVisibility(android.view.View.GONE);
+		card.addView(empty);
+
+		return new PackVH(card, thumb, col, title, intro, empty);
+	}
+
+	public void onBindViewHolder(PackVH h, int position) {
+		final Item it = list.get(position);
+		h.pos = position;
+		if (it.isEmpty) {
+			h.card.setVisibility(android.view.View.VISIBLE);
+			h.thumb.setVisibility(android.view.View.GONE);
+			h.col.setVisibility(android.view.View.GONE);
+			h.empty.setVisibility(android.view.View.VISIBLE);
+			h.empty.setText(it.emptyText);
+			h.empty.setTextColor(-1643792);
+			return;
+		}
+		h.card.setVisibility(android.view.View.VISIBLE);
+		h.thumb.setVisibility(android.view.View.VISIBLE);
+		h.col.setVisibility(android.view.View.VISIBLE);
+		h.empty.setVisibility(android.view.View.GONE);
+
+		// 标题：名称 + 版本 + 大小
+		String titleText = it.name;
+		if (it.version != null && !it.version.isEmpty() && !it.version.equals("-")) titleText = titleText + "  " + it.version;
+		if (it.size != null && !it.size.isEmpty()) titleText = titleText + "  " + it.size;
+		h.title.setText(titleText);
+		h.intro.setText(it.intro);
+
+		// 选中 / 未选中配色
+		int cardBg = it.selected ? -13058568 : -14802906;
+		android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+		gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+		gd.setCornerRadius(radius);
+		gd.setColor(cardBg);
+		h.card.setBackground(gd);
+		h.title.setTextColor(it.selected ? -16051688 : -854793);
+		h.title.setTextSize(15);
+		h.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+		h.intro.setTextColor(it.selected ? -17280576 : -1643792);
+		h.intro.setTextSize(12);
+
+		bindThumb(h, it);
+
+		h.itemView.setOnClickListener(new android.view.View.OnClickListener() {
+			public void onClick(android.view.View v) {
+				if (pick != null) pick.onPick(h.getAdapterPosition());
+			}
+		});
+	}
+
+	// 缩略图：缓存命中同步挂；未命中挂占位并提交线程下载，回调校验位置/url/代际
+	private void bindThumb(final PackVH h, final Item it) {
+		final String url = it.imgUrl == null ? "" : it.imgUrl;
+		ensurePlaceholders();
+		android.graphics.Bitmap cached = imgCache.get(url);
+		if (cached != null) {
+			setThumb(h, cached);
+			return;
+		}
+		if (url.isEmpty() || url.equals("-")) {
+			if (warnBitmap != null) setThumb(h, warnBitmap);
+			return;
+		}
+		if (planeBitmap != null) setThumb(h, planeBitmap);
+		if (imgScrolling || imgLoading.contains(url)) return;
+		imgLoading.add(url);
+		imgPool.execute(new Runnable() {
+			public void run() {
+				android.graphics.Bitmap bm = null;
+				String err = "";
+				try {
+					java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+					String cur = url;
+					boolean ok = false;
+					int lastCode = -1;
+					for (int hop = 0; hop < 5; hop++) {
+						java.net.URL u = new java.net.URL(cur);
+						java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+						c.setConnectTimeout(10000);
+						c.setReadTimeout(10000);
+						c.setInstanceFollowRedirects(true);
+						c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) VoicePackReplacer");
+						int code = c.getResponseCode();
+						lastCode = code;
+						if (code >= 300 && code < 400) {
+							String loc = c.getHeaderField("Location");
+							c.disconnect();
+							if (loc == null) break;
+							cur = loc.startsWith("http") ? loc : new java.net.URL(u, loc).toString();
+							continue;
+						}
+						if (code >= 200 && code < 300) {
+							java.io.InputStream is = c.getInputStream();
+							byte[] buf = new byte[4096];
+							int n;
+							while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+							is.close();
+							ok = true;
+						}
+						c.disconnect();
+						break;
+					}
+					if (!ok) throw new Exception("图片下载失败 code=" + lastCode);
+					byte[] raw = bos.toByteArray();
+					android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+					o.inJustDecodeBounds = true;
+					android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+					int maxSide = Math.max(o.outWidth, o.outHeight);
+					o.inJustDecodeBounds = false;
+					o.inSampleSize = maxSide > 256 ? Math.max(1, maxSide / 256) : 1;
+					bm = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+				} catch (Exception e) {
+					err = e.toString(); bm = null;
+				}
+				final int gen = 代际;
+				final android.graphics.Bitmap result = bm;
+				imgLoading.remove(url);
+				if (result != null) ImgCache.put(url, result, imgCache);
+				h.itemView.post(new Runnable() {
+					public void run() {
+						if (代际 != gen) return;
+						if (h.getAdapterPosition() != h.pos) return;
+						if (!url.equals(it.imgUrl)) return;
+						if (result == null) {
+							if (warnBitmap != null) setThumb(h, warnBitmap);
+							return;
+						}
+						setThumb(h, result);
+					}
+				});
+				if (afterLoad != null) afterLoad.run();
+			}
+		});
+	}
+
+	private void setThumb(PackVH h, android.graphics.Bitmap bm) {
+		if (bm == null) return;
+		android.graphics.drawable.BitmapDrawable db = new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bm);
+		db.setBounds(0, 0, thumb, thumb);
+		h.thumb.setImageDrawable(db);
+	}
+
+	private void ensurePlaceholders() {
+		if (warnBitmap == null) {
+			try {
+				byte[] wRaw = android.util.Base64.decode(#<警告感叹号嵌图.取数据>(), android.util.Base64.DEFAULT);
+				warnBitmap = android.graphics.BitmapFactory.decodeByteArray(wRaw, 0, wRaw.length);
+			} catch (Exception ex) { #<日志工具.记录>("在线窗口.t 异常：" + ex.toString()); }
+		}
+		if (planeBitmap == null) {
+			try {
+				byte[] pRaw = android.util.Base64.decode(#<纸飞机嵌图.取数据>(), android.util.Base64.DEFAULT);
+				planeBitmap = android.graphics.BitmapFactory.decodeByteArray(pRaw, 0, pRaw.length);
+			} catch (Exception ex) { #<日志工具.记录>("在线窗口.t 异常：" + ex.toString()); }
+		}
+	}
+
+	}
+
+// ===== ViewHolder =====
+static class PackVH extends androidx.recyclerview.widget.RecyclerView.ViewHolder {
+	public final android.widget.LinearLayout card;
+	public final android.widget.ImageView thumb;
+	public final android.widget.LinearLayout col;
+	public final android.widget.TextView title;
+	public final android.widget.TextView intro;
+	public final android.widget.TextView empty;
+	public int pos = -1;
+	public PackVH(android.view.View itemView, android.widget.ImageView t, android.widget.LinearLayout c,
+			android.widget.TextView ti, android.widget.TextView in, android.widget.TextView e) {
+		super(itemView);
+		card = (android.widget.LinearLayout) itemView;
+		thumb = t; col = c; title = ti; intro = in; empty = e;
+	}
+}
+
 static class ImgCache {
 	static void put(String url, android.graphics.Bitmap bm, java.util.Map<String, android.graphics.Bitmap> store) {
 		if (url == null || bm == null || store == null) return;
@@ -898,11 +980,4 @@ static class ImgCache {
 	}
 }
 @end
-	// ===== 补零两位：卷号 1→"01"，保证 part 文件排序与合并顺序一致 =====
-	方法 补零两位(数 : 整数) : 文本
-		如果 数 < 10 则
-			返回 "0" + 数.到文本()
-		结束 如果
-		返回 数.到文本()
-	结束 方法
 结束 类

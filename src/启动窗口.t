@@ -264,7 +264,7 @@
 
 
 	// ===== 版本更新检查 =====
-	变量 当前版本 : 文本 = "6.7"
+	变量 当前版本 : 文本 = "6.8"
 	变量 版本检查地址 : 文本 = "https://gitee.com/anceer/yuyiankdo/raw/master/version.txt"
 	变量 最新版本 : 文本 = ""
 	变量 更新内容 : 文本 = ""
@@ -802,14 +802,10 @@
 		结束 如果
 		@code
 		final android.app.Activity act = this;
-		final String title = "v6.7 " + #<语言工具.长文>("更新公告", "更新公告", "update notes");
+		final String title = "v6.8 " + #<语言工具.长文>("更新公告", "更新公告", "update notes");
 		StringBuilder body = new StringBuilder();
-		body.append(#<语言工具.长文>("【新增】", "【新增】", "[Added]")).append("\n");
-		body.append("· ").append(#<语言工具.长文>("下载在当前页面阻塞进行：暗淡遮罩 + 中央下载动画，动画下方可点取消", "下載在當前頁面阻塞進行：暗淡遮罩 + 中央下載動畫，動畫下方可點取消", "Downloads run on the current page: dimmed overlay, central animation, cancel below")).append("\n");
-		body.append("· ").append(#<语言工具.长文>("下载期间锁定窗口，不可切换页面或退出应用", "下載期間鎖定視窗，不可切換頁面或退出程式", "Window locked during download; no switching or exiting")).append("\n\n");
 		body.append(#<语言工具.长文>("【优化】", "【優化】", "[Improved]")).append("\n");
-		body.append("· ").append(#<语言工具.长文>("移除在线语音包页的下载任务入口", "移除線上語音包頁的下載任務入口", "Removed the download-task entry on the online page")).append("\n");
-		body.append("· ").append(#<语言工具.长文>("版本公告弹窗改为系统对话框样式", "版本公告彈窗改為系統對話框樣式", "Release notes dialog uses the system dialog style"));
+		body.append("· ").append(#<语言工具.长文>("优化了一些UI界面", "優化了一些UI介面", "Minor UI refinements"));
 		android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(act);
 		b.setTitle(title);
 		b.setMessage(body.toString());

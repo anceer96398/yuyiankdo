@@ -1,7 +1,7 @@
 # Voice Pack Replacer
 
 > A local voice pack manager and replacer for Android, default tuned for *War Thunder Mobile*; the game voice directory is customizable.
-> Version: v6.7　Author: Ance (Anceer)　QQ Group: 1138355572
+> Version: v6.8　Author: Ance (Anceer)　QQ Group: 1138355572
 > License: **Non-commercial use only; commercial use prohibited** (see [LICENSE](LICENSE)); third-party attribution in [NOTICE.md](NOTICE.md)
 
 ---
@@ -46,7 +46,7 @@ Protected game voice directories are written through, in priority order: Shizuku
 ## Getting Started
 
 ### End users
-1. Download the latest `voicepack_6.7.0.apk` from `apk/`.
+1. Download the latest `voicepack_6.8.0.apk` from `apk/`.
 2. Allow installing apps from unknown sources in system settings.
 3. The package ID differs from older versions; **uninstall any old version before installing** (no over-the-air upgrade).
 4. On first launch, check the local pack directory, target directory and authorization status in Settings; preview before replacing.
