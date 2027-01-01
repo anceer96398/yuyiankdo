@@ -197,8 +197,8 @@
 	方法 是否已授权所有文件() : 逻辑型
 		@code
 		try {
-			if (android.os.Build.VERSION.SDK_INT >= 30) return android.os.Environment.isExternalStorageManager();
-			return true;
+			if (android.os.Build.VERSION.SDK_INT < 30 || this.getApplicationInfo().targetSdkVersion < 30) return true;
+			return android.os.Environment.isExternalStorageManager();
 		} catch (Throwable t) {
 			#<日志工具.记录>("BANK导入窗口.t 异常：" + t.toString()); return false;
 		}

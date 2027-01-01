@@ -1,3 +1,3 @@
-版本=6.8.0
-更新内容=1. 优化了一些UI界面；2. 新增下载阻塞遮罩（纸飞机动画、可取消下载、成功绿勾/失败报废坦克提示）；3. 新增图片三态占位（加载中 / 无图 / 失败）与淡入过渡；4. 修复导入 zip 时文件名不带 .zip 被跳过的问题
-下载地址=https://gitee.com/anceer/yuyiankdo/raw/master/apk/voicepack_6.8.0.apk
+版本=6.9.0
+更新内容=修复在线语音包下载解压后误报"包目录为空"的问题，优化部分界面
+下载地址=https://gitee.com/anceer/yuyiankdo/raw/master/apk/voicepack_6.9.0.apk

@@ -264,7 +264,7 @@
 
 
 	// ===== 版本更新检查 =====
-	变量 当前版本 : 文本 = "6.8"
+	变量 当前版本 : 文本 = "6.9"
 	变量 版本检查地址 : 文本 = "https://gitee.com/anceer/yuyiankdo/raw/master/version.txt"
 	变量 最新版本 : 文本 = ""
 	变量 更新内容 : 文本 = ""
@@ -802,10 +802,10 @@
 		结束 如果
 		@code
 		final android.app.Activity act = this;
-		final String title = "v6.8 " + #<语言工具.长文>("更新公告", "更新公告", "update notes");
+		final String title = "v6.9 " + #<语言工具.长文>("更新公告", "更新公告", "update notes");
 		StringBuilder body = new StringBuilder();
-		body.append(#<语言工具.长文>("【优化】", "【優化】", "[Improved]")).append("\n");
-		body.append("· ").append(#<语言工具.长文>("优化了一些UI界面", "優化了一些UI介面", "Minor UI refinements"));
+		body.append(#<语言工具.长文>("【修复】", "【修復】", "[Fixed]")).append("\n");
+		body.append("· ").append(#<语言工具.长文>("修复在线下载语音包解压后误报目录为空", "修復在線下載語音包解壓後誤報目錄為空", "Fixed a false empty-directory error after online pack download"));
 		android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(act);
 		b.setTitle(title);
 		b.setMessage(body.toString());

@@ -1,5 +1,5 @@
 /*
-	下载辅助 · 6.8
+	下载辅助 · 6.9
 	- 纯 Java 无状态静态工具：文件有效性、ZIP 路径穿越检测、分卷合并、目录树清理、编号补零、时间戳。
 	- 这些方法不持有窗口控件 / 上下文，供详情窗口（以及将来的下载队列页）在 @code 内跨类调用：#<下载辅助.方法名>(...)。
 */
@@ -162,7 +162,7 @@
 			StringBuilder sb = new StringBuilder();
 			while (it.hasNext()) {
 				sb.append(it.next());
-				if (it.hasNext()) sb.append("|");
+				if (it.hasNext()) sb.append("\n");
 			}
 			return sb.toString();
 		} catch (Throwable t) {
@@ -172,20 +172,129 @@
 		@end
 	结束 方法
 
-	// 目录是否为可收录的叶子包：存在、是目录、无子目录、至少含一个文件
+	// 目录是否为可收录的包：存在、是目录、递归含至少一个非空文件（不再要求无子目录）；分步状态落日志便于真机定位
 	@静态
 	方法 目录为叶子(路径 : 文本) : 逻辑型
 		@code
 		try {
-			java.io.File d = new java.io.File(#路径);
-			if (!d.isDirectory()) return false;
-			java.io.File[] fs = d.listFiles();
-			if (fs == null || fs.length == 0) return false;
-			for (java.io.File c : fs) { if (c.isDirectory()) return false; }
-			return true;
+			java.io.File root = new java.io.File(#路径);
+			final boolean[] found = {false};
+			if (root.isDirectory()) {
+				new Object() {
+					void scan(java.io.File f) {
+						java.io.File[] kids = f.listFiles();
+						if (kids == null) return;
+						for (java.io.File c : kids) {
+							if (c.isDirectory()) { scan(c); }
+							else if (c.length() > 0) { found[0] = true; }
+						}
+					}
+				}.scan(root);
+			}
+			java.io.File[] probe = root.isDirectory() ? root.listFiles() : null;
+			int len = (probe == null) ? -1 : probe.length;
+			#<日志工具.记录>("目录为叶子 诊断：isDir=" + root.isDirectory() + " 子项数=" + len + " 含文件=" + found[0] + " 路径=" + #路径);
+			return root.isDirectory() && found[0];
 		} catch (Throwable t) {
 			#<日志工具.记录>("下载辅助 叶子判定：" + t.toString());
 			return false;
+		}
+		@end
+	结束 方法
+
+	// 列出母目录下全部子目录名（"|" 分隔），用于解压前后快照对比
+	@静态
+	方法 列子目录名(母目录 : 文本) : 文本
+		@code
+		try {
+			java.io.File d = new java.io.File(#母目录);
+			java.io.File[] fs = d.listFiles();
+			if (fs == null) return "";
+			java.util.Set<String> set = new java.util.LinkedHashSet<>();
+			for (java.io.File f : fs) { if (f.isDirectory()) set.add(f.getName()); }
+			java.util.Iterator<String> it = set.iterator();
+			StringBuilder sb = new StringBuilder();
+			while (it.hasNext()) { sb.append(it.next()); if (it.hasNext()) sb.append("\n"); }
+			return sb.toString();
+		} catch (Throwable t) {
+			#<日志工具.记录>("下载辅助 列子目录：" + t.toString());
+			return "";
+		}
+		@end
+	结束 方法
+
+	// 工程内自实现 ZIP 解压（替代内置黑盒组件）：逐条目落盘、统计文件数与字节数、写日志；返回是否至少落盘 1 个文件
+	@静态
+	方法 解压ZIP(zip路径 : 文本, 目标目录 : 文本) : 逻辑型
+		@code
+		try {
+			java.io.File dest = new java.io.File(#目标目录);
+			if (!dest.exists()) dest.mkdirs();
+			java.util.zip.ZipFile zf = new java.util.zip.ZipFile(#zip路径);
+			java.util.Enumeration e = zf.entries();
+			int files = 0;
+			long bytes = 0;
+			while (e.hasMoreElements()) {
+				java.util.zip.ZipEntry ze = (java.util.zip.ZipEntry) e.nextElement();
+				String name = ze.getName();
+				if (name == null) continue;
+				name = name.replaceAll("^/", "");
+				if (name.contains("..")) continue;
+				java.io.File f = new java.io.File(dest, name);
+				if (ze.isDirectory()) { f.mkdirs(); continue; }
+				java.io.File parent = f.getParentFile();
+				if (parent != null) parent.mkdirs();
+				java.io.InputStream in = zf.getInputStream(ze);
+				java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+				byte[] buf = new byte[8192];
+				int n; long s = 0;
+				while ((n = in.read(buf)) != -1) { out.write(buf, 0, n); s += n; }
+				out.flush();
+				out.close();
+				in.close();
+				files++;
+				bytes += s;
+			}
+			zf.close();
+			#<日志工具.记录>("解压ZIP：落盘文件=" + files + " 字节=" + bytes);
+			return files > 0;
+		} catch (Throwable t) {
+			#<日志工具.记录>("解压ZIP 异常：" + t.toString());
+			return false;
+		}
+		@end
+	结束 方法
+
+	// 文件大小转文本（字节），供诊断日志
+	@静态
+	方法 文件大小文本(路径 : 文本) : 文本
+		@code
+		try { return String.valueOf(new java.io.File(#路径).length()); }
+		catch (Throwable t) { return "-1"; }
+		@end
+	结束 方法
+
+	// 在母目录下统计「解压前不存在、且至少含一个文件」的目录数（兜底校验，规避落盘名与清单名不一致）
+	@静态
+	方法 新增叶子目录数(母目录 : 文本, 解压前清单 : 文本) : 整数
+		@code
+		try {
+			java.util.Set<String> before = new java.util.HashSet<>();
+			for (String s : #解压前清单.split("\n")) { if (s.length() > 0) before.add(s); }
+			java.io.File d = new java.io.File(#母目录);
+			java.io.File[] fs = d.listFiles();
+			if (fs == null) return 0;
+			int count = 0;
+			for (java.io.File f : fs) {
+				if (!f.isDirectory()) continue;
+				if (before.contains(f.getName())) continue;
+				java.io.File[] inner = f.listFiles();
+				if (inner != null && inner.length > 0) count++;
+			}
+			return count;
+		} catch (Throwable t) {
+			#<日志工具.记录>("下载辅助 新增叶子统计：" + t.toString());
+			return 0;
 		}
 		@end
 	结束 方法

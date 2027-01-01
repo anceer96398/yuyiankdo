@@ -178,8 +178,8 @@
 	方法 是否已授权所有文件() : 逻辑型
 		@code
 		try {
-			if (android.os.Build.VERSION.SDK_INT >= 30) return android.os.Environment.isExternalStorageManager();
-			return true;
+			if (android.os.Build.VERSION.SDK_INT < 30 || this.getApplicationInfo().targetSdkVersion < 30) return true;
+			return android.os.Environment.isExternalStorageManager();
 		} catch (Throwable t) {
 			#<日志工具.记录>("ZIP导入窗口.t 异常：" + t.toString()); return false;
 		}
@@ -582,7 +582,7 @@
 				否则
 					变量 顶层清单 : 文本 = 下载辅助.列顶层目录名(临时路径)
 					变量 顶层目录表 : 文本集合
-					循环(顶层清单.分割文本("|") -> 队目录名)
+					循环(顶层清单.分割文本("\n") -> 队目录名)
 						如果 队目录名.为空() == 假 则
 							顶层目录表.添加成员(队目录名)
 						结束 如果
@@ -600,7 +600,7 @@
 								结束 如果
 							结束 如果
 						结束 循环
-						变量 解压成功 : 逻辑型 = 压缩操作.ZIP解压(临时路径, 根目录)
+						变量 解压成功 : 逻辑型 = 下载辅助.解压ZIP(临时路径, 根目录)
 						变量 落盘数 : 整数 = 0
 						循环(顶层目录表 -> 队目录名)
 							如果 队目录名.为空() == 假 则
