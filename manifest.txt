@@ -1,17 +1,3 @@
 # 名称|简介|版本|大小|文件夹路径（方案B自动拼 thumb.png/detail.png/pack.zip；也兼容旧的完整直链写法）
 # 名称/简介可写多语串：zh:简体^tw:繁體^en:English；不含 ^ 时按单语原文处理，按当前界面语言自动回退。
-公告|注：公告内容会随清单地址变化而变化，请辨别清单地址来源的合法性，谨防上当受骗
-公告|素材来源于网络，版权归原作者所有，仅供学习交流，请勿用于商用
-公告|覆盖替换前可在设置页开启自动备份；关闭时为同名覆盖，请自行备份原始文件
-公告|v5.6 更新：在线语音包文件夹模式（同目录固定 thumb.png/detail.png/pack.zip）、下载超时可调、高级新增自动寻目录与一键清空数据、界面立体优化、公告折叠平滑动画
-公告|更新内容：v4.0 恒定版——本地 ZIP 批量导入自动校验、零散 bank/mp3 归包或打包 ZIP 导出分享、在线清单下载、覆盖前备份开关与授权检测
-公告|v4.0.1 修复：语音包勾选选择与手动替换不再冲突，手动仅替换当前选中的包，自动替换按勾选范围批量执行
-公告|v4.0.2 加固：复制前自动创建目标目录、Root 按文件大小校验结果、Shizuku 管道排空防卡死，替换过程更稳定
-公告|v4.0.2.1 优化：在线下载显示真实进度百分比，按钮实时刷新“下载中 xx%”，下载期间禁用按钮
-公告|由Ance维护的语音包清单库
-公告|语音包投稿：3600588703@qq.com
-zh:砂狼白子中系语音包^tw:砂狼白子中語音包^en:Shiroko Chinese Voice Pack|zh:原作者 KoseiKiki，搬运 Ance^tw:原作者 KoseiKiki，搬運 Ance^en:Original author: KoseiKiki. Repacked by Ance|-|5.66 MB|packs/wtm_baizi
-zh:优香中系语音包^tw:優香中語音包^en:Yuuka Chinese Voice Pack|zh:原作者 KoseiKiki，搬运 Ance^tw:原作者 KoseiKiki，搬運 Ance^en:Original author: KoseiKiki. Repacked by Ance|-|7.81 MB|packs/wtm_youxiang
-zh:凯伊日系语音包^tw:凱伊日語音包^en:Kai Japanese Voice Pack|zh:原作者 drggggS，搬运 Ance^tw:原作者 drggggS，搬運 Ance^en:Original author: drggggS. Repacked by Ance|-|7.97 MB|packs/wtm_kaiyi
-zh:少女与战车语音整合包^tw:少女與戰車語音整合包^en:Girls und Panzer Combined Pack|zh:17 队车组语音（11 主系直接生效 + 6 次系手动替换），原作者 BadassMusicRadio，搬运 Ance^tw:17 隊車組語音（11 主系直接生效 + 6 次系手動替換），原作者 BadassMusicRadio，搬運 Ance^en:17 crew voices (11 main factions apply directly + 6 secondary need manual replacement). Original author: BadassMusicRadio. Repacked by Ance|-|187.8 MB|packs/wtm_garupan|21
-zh:端雷音效包^tw:端雷音效包^en:Sound Effects Pack|zh:来源于网络，版权归原作者所有，仅供学习交流，请勿商用^tw:來源於網絡，版權歸原作者所有，僅供學習交流，請勿商用^en:Sourced from the internet. Copyright belongs to the original author; for study and exchange only, non-commercial use only|-|136.09 MB|packs/wtm_sound|16
+公告|因版权原因，我们将暂时下架所有语音包，待授权补齐后恢复。期间您仍可通过填写地址使用在线下载功能，请自行核实第三方地址的可信度，由此产生的损失需由您自行承担，敬请谅解……
